@@ -1,0 +1,35 @@
+{
+  "name": "subtensor-lens",
+  "version": "1.0.0",
+  "description": "Zero-dependency TypeScript Subtensor RPC & SCALE decoder, CLI, and live dTAO subnet diagnostic workbench for Bittensor (Finney Mainnet & Testnet).",
+  "private": false,
+  "license": "MIT",
+  "bin": {
+    "subtensor-lens": "./bin/cli.mjs"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "tsc --noEmit",
+    "test": "vitest run",
+    "cli": "tsx bin/cli.ts"
+  },
+  "dependencies": {
+    "lucide-react": "^0.511.0",
+    "next": "^15.3.3",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "recharts": "^2.15.3"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.1.7",
+    "@types/node": "^22.15.18",
+    "@types/react": "^19.1.4",
+    "@types/react-dom": "^19.1.4",
+    "tailwindcss": "^4.1.7",
+    "tsx": "^4.19.4",
+    "typescript": "^5.8.3",
+    "vitest": "^3.1.3"
+  }
+}
