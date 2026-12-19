@@ -4,6 +4,9 @@
 
 Built for the **2026 Bittensor Global Hackathon — Track 2: Bittensor Developer Tools & Infrastructure**.
 
+- **Live Workbench Demo**: https://subtensor-lens.vercel.app
+- **GitHub Repository**: https://github.com/profit44/subtensor-lens
+
 ---
 
 ## Why SubtensorLens?
