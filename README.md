@@ -54,6 +54,9 @@ npm run build
 
 ### 3. Use the CLI (Mainnet or Testnet)
 ```bash
+# Run without cloning (uses the package bin launcher)
+node bin/cli.mjs health --network mainnet
+
 # Live chain health & registration burn cost
 npx tsx bin/cli.ts health --network mainnet
 npx tsx bin/cli.ts health --network testnet
@@ -68,6 +71,16 @@ npx tsx bin/cli.ts audit 64 --min-score 80
 # Simulate staking 250 TAO into SN64
 npx tsx bin/cli.ts simulate 64 --amount 250 --side stake
 ```
+
+# Fleet-wide 8-point audit of every live subnet (JSON-RPC batches of 50)
+npx tsx bin/cli.ts audits --network mainnet
+npx tsx bin/cli.ts audits --network testnet --format csv --out testnet-audits.csv
+
+# CI gate: exit code 2 if any non-root subnet scores below 60
+npx tsx bin/cli.ts audits --network mainnet --max-score 60
+
+# Export every decoded DynamicInfo row as CSV or JSON
+npx tsx bin/cli.ts export --network mainnet --format csv --out mainnet-subnets.csv
 
 ### 4. Use the Zero-Dependency TypeScript SDK
 ```ts
@@ -94,9 +107,20 @@ console.log({ grade: audit.grade, score: audit.score, priceImpactPct: swap.price
 - `GET /api/health?network=mainnet|testnet` — Live block height, runtime specVersion, subnet LockCost, RPC latency, and TAO/USD market feed.
 - `GET /api/subnets?network=mainnet|testnet` — All live decoded `DynamicSubnetInfo` structs with spot price, moving EMA price, pool reserves, and epoch progress.
 - `GET /api/subnet/:netuid?network=mainnet|testnet` — Deep subnet inspection: `DynamicInfo`, `SubnetHyperparamsV2`, 8-point `SecurityAuditReport`, and raw SCALE hex telemetry.
-- `POST /api/rpc` — Read-only allowlisted Subtensor JSON-RPC proxy with automatic SCALE decoding.
+- `GET /api/subnets?network=mainnet|testnet&format=csv|json-download` — Download every decoded subnet as a CSV or JSON attachment.
+- `GET /api/audits?network=mainnet|testnet&format=json|csv&sort=score|netuid|tao&includeRoot=true` — Fleet-wide 8-point audit of every live subnet, with grade distribution, average score, and commit-reveal-disabled count.
+- `POST /api/rpc` — Read-only allowlisted Subtensor JSON-RPC proxy with automatic SCALE decoding (includes `subnetInfo_getAllDynamicInfo`).
 
 ---
+
+## Web Workbench
+
+- **Fleet Audit Leaderboard**: audits every live Mainnet (140+) or Testnet (700+) subnet in one pass and ranks them by risk, with grade distribution and CSV export.
+- **CSV / JSON export** buttons on the subnet explorer.
+- **Shareable deep links**: `?network=testnet&tab=leaderboard`, `?tab=inspector&netuid=64`, etc.
+- **Copy-ready curl** for the currently selected playground RPC call.
+
+Example deep link: https://subtensor-lens.vercel.app/?network=testnet&tab=leaderboard
 
 ## License
 

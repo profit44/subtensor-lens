@@ -5,3 +5,7 @@ dist
 .vercel
 .env
 .env.local
+cover.png
+cover720.png
+hackquest-*.png
+*.tsbuildinfo

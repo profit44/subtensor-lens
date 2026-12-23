@@ -19,6 +19,7 @@ const ALLOWED_METHODS = new Set([
   "subnetInfo_getLockCost",
   "subnetInfo_getDynamicInfo",
   "subnetInfo_getSubnetHyperparamsV2",
+  "subnetInfo_getAllDynamicInfo",
 ]);
 
 export async function POST(req: NextRequest) {

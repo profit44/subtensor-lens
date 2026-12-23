@@ -10,7 +10,7 @@ import {
   ResponsiveContainer,
   Cell,
 } from "recharts";
-import { Search, ArrowUpDown, ExternalLink, ShieldCheck, Layers } from "lucide-react";
+import { Search, ArrowUpDown, ExternalLink, ShieldCheck, Layers, Download } from "lucide-react";
 import type { DynamicSubnetInfo } from "@/lib/subtensor";
 
 interface ExplorerTabProps {
@@ -20,6 +20,7 @@ interface ExplorerTabProps {
   latencyMs: number;
   onInspectSubnet: (netuid: number) => void;
   onSimulateSubnet: (netuid: number) => void;
+  network?: "mainnet" | "testnet";
 }
 
 type SortKey = "taoIn" | "spotPriceTao" | "subnetVolumeTao" | "alphaMarketCapTao" | "netuid";
@@ -31,10 +32,13 @@ export default function ExplorerTab({
   latencyMs,
   onInspectSubnet,
   onSimulateSubnet,
+  network = "mainnet",
 }: ExplorerTabProps) {
   const [query, setQuery] = useState("");
   const [sortKey, setSortKey] = useState<SortKey>("taoIn");
   const [sortAsc, setSortAsc] = useState(false);
+  const [showAll, setShowAll] = useState(false);
+  const PAGE_SIZE = 50;
 
   const nonRoot = useMemo(() => subnets.filter((s) => s.netuid > 0), [subnets]);
 
@@ -76,6 +80,8 @@ export default function ExplorerTab({
       return sortAsc ? diff : -diff;
     });
   }, [subnets, query, sortKey, sortAsc]);
+
+  const visibleRows = showAll || query.trim() ? filtered : filtered.slice(0, PAGE_SIZE);
 
   const toggleSort = (key: SortKey) => {
     if (sortKey === key) setSortAsc(!sortAsc);
@@ -211,8 +217,26 @@ export default function ExplorerTab({
               className="w-full rounded-lg bg-[#0a0d14] border border-slate-800 pl-9 pr-3 py-2 text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-cyan-500/60"
             />
           </div>
-          <div className="text-xs text-slate-400 font-mono">
-            Showing {filtered.length} of {subnets.length} subnets
+          <div className="flex flex-wrap items-center gap-2">
+            <a
+              href={"/api/subnets?network=" + network + "&format=csv"}
+              download
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-200"
+              title="Download all decoded subnets as CSV"
+            >
+              <Download className="w-3.5 h-3.5" /> CSV
+            </a>
+            <a
+              href={"/api/subnets?network=" + network + "&format=json-download"}
+              download
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-200"
+              title="Download all decoded subnets as JSON"
+            >
+              <Download className="w-3.5 h-3.5" /> JSON
+            </a>
+            <span className="text-xs text-slate-400 font-mono">
+              Showing {visibleRows.length} of {filtered.length} matching ({subnets.length} total)
+            </span>
           </div>
         </div>
 
@@ -241,7 +265,7 @@ export default function ExplorerTab({
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-800/60">
-              {filtered.map((s) => {
+              {visibleRows.map((s) => {
                 const priceDelta =
                   s.movingPrice > 0 ? ((s.spotPriceTao - s.movingPrice) / s.movingPrice) * 100 : 0;
                 return (
@@ -337,6 +361,16 @@ export default function ExplorerTab({
             </tbody>
           </table>
         </div>
+        {!query.trim() && filtered.length > PAGE_SIZE && (
+          <div className="p-3 border-t border-slate-800/80 text-center">
+            <button
+              onClick={() => setShowAll((v) => !v)}
+              className="px-4 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs text-slate-200"
+            >
+              {showAll ? "Show top " + PAGE_SIZE + " only" : "Show all " + filtered.length + " subnets"}
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );

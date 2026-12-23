@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Play, Terminal, Copy, Check } from "lucide-react";
 import type { NetworkId } from "@/lib/subtensor";
 
@@ -11,6 +11,7 @@ interface PlaygroundTabProps {
 const RPC_PRESETS = [
   { method: "subnetInfo_getDynamicInfo", hasNetuid: true, label: "subnetInfo_getDynamicInfo (SCALE → DynamicSubnetInfo)" },
   { method: "subnetInfo_getSubnetHyperparamsV2", hasNetuid: true, label: "subnetInfo_getSubnetHyperparamsV2 (SCALE → 33 Hyperparams)" },
+  { method: "subnetInfo_getAllDynamicInfo", hasNetuid: false, label: "subnetInfo_getAllDynamicInfo (SCALE → Vec<Option<DynamicInfo>>)" },
   { method: "subnetInfo_getLockCost", hasNetuid: false, label: "subnetInfo_getLockCost (Subnet Registration Burn)" },
   { method: "state_getRuntimeVersion", hasNetuid: false, label: "state_getRuntimeVersion (Spec Version)" },
   { method: "chain_getHeader", hasNetuid: false, label: "chain_getHeader (Latest Block Header)" },
@@ -24,6 +25,14 @@ export default function PlaygroundTab({ network }: PlaygroundTabProps) {
   const [result, setResult] = useState<Record<string, unknown> | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [copied, setCopied] = useState(false);
+  const [copiedCurl, setCopiedCurl] = useState(false);
+
+  // Drop stale output when the user switches Mainnet/Testnet so results never
+  // appear to come from the other network.
+  useEffect(() => {
+    setResult(null);
+    setError(null);
+  }, [network]);
 
   const preset = RPC_PRESETS.find((p) => p.method === method) ?? RPC_PRESETS[0];
 
@@ -55,6 +64,18 @@ const { subnet } = await client.getDynamicInfo(${targetId});
 const { hyperparams } = await client.getSubnetHyperparamsV2(${targetId});
 const report = auditSubnetHyperparams(${targetId}, hyperparams!, subnet);
 console.log(report.grade, report.score, subnet?.spotPriceTao);`;
+
+  const rpcParams = preset.hasNetuid ? [parseInt(netuid, 10) || 1] : [];
+  const curlSnippet =
+    "curl -s -X POST https://subtensor-lens.vercel.app/api/rpc -H 'content-type: application/json' -d '" +
+    JSON.stringify({ network, method, params: rpcParams }) +
+    "'";
+
+  const copyCurl = () => {
+    navigator.clipboard.writeText(curlSnippet);
+    setCopiedCurl(true);
+    setTimeout(() => setCopiedCurl(false), 1500);
+  };
 
   const copySnippet = () => {
     navigator.clipboard.writeText(sdkSnippet);
@@ -138,6 +159,16 @@ console.log(report.grade, report.score, subnet?.spotPriceTao);`;
           <div className="text-[11px] text-slate-400 font-mono space-y-1 pt-1">
             <div># CLI audit in CI/CD (exits non-zero if score &lt; 80):</div>
             <div className="text-emerald-300">npx tsx bin/cli.ts audit 64 --min-score 80</div>
+        <div className="mt-4 pt-3 border-t border-slate-800/80">
+          <div className="flex items-center justify-between mb-1.5">
+            <span className="text-[11px] uppercase tracking-wider text-slate-400">REST equivalent (curl)</span>
+            <button onClick={copyCurl} className="inline-flex items-center gap-1 text-[11px] text-slate-300 hover:text-white">
+              {copiedCurl ? <Check className="w-3 h-3 text-emerald-400" /> : <Copy className="w-3 h-3" />}
+              {copiedCurl ? "Copied" : "Copy"}
+            </button>
+          </div>
+          <pre className="p-3 rounded-lg bg-[#07090f] border border-slate-800 text-[11px] font-mono text-cyan-200 whitespace-pre-wrap break-all">{curlSnippet}</pre>
+        </div>
           </div>
         </div>
       </div>

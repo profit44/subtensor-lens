@@ -9,14 +9,17 @@ import {
   Terminal,
   RefreshCw,
   Github,
+  ListChecks,
 } from "lucide-react";
 import type { ChainHealth, DynamicSubnetInfo, NetworkId } from "@/lib/subtensor";
 import ExplorerTab from "./ExplorerTab";
 import InspectorTab from "./InspectorTab";
 import SimulatorTab from "./SimulatorTab";
 import PlaygroundTab from "./PlaygroundTab";
+import LeaderboardTab from "./LeaderboardTab";
 
-type TabId = "explorer" | "inspector" | "simulator" | "playground";
+type TabId = "explorer" | "leaderboard" | "inspector" | "simulator" | "playground";
+const TAB_IDS: TabId[] = ["explorer", "leaderboard", "inspector", "simulator", "playground"];
 
 export default function Workbench() {
   const [network, setNetwork] = useState<NetworkId>("mainnet");
@@ -29,8 +32,33 @@ export default function Workbench() {
   const [subnetsLatencyMs, setSubnetsLatencyMs] = useState(0);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const requestSeq = React.useRef(0);
+  const [urlReady, setUrlReady] = useState(false);
+
+  // Deep-linkable state: ?network=testnet&tab=leaderboard&netuid=64
+  useEffect(() => {
+    const sp = new URLSearchParams(window.location.search);
+    const n = sp.get("network");
+    const t = sp.get("tab");
+    const id = parseInt(sp.get("netuid") ?? "", 10);
+    if (n === "testnet" || n === "mainnet") setNetwork(n);
+    if (t && (TAB_IDS as string[]).includes(t)) setTab(t as TabId);
+    if (!Number.isNaN(id) && id >= 0 && id <= 65535) setSelectedNetuid(id);
+    setUrlReady(true);
+  }, []);
+
+  useEffect(() => {
+    if (!urlReady) return;
+    const sp = new URLSearchParams();
+    if (network !== "mainnet") sp.set("network", network);
+    if (tab !== "explorer") sp.set("tab", tab);
+    if (selectedNetuid !== 64) sp.set("netuid", String(selectedNetuid));
+    const qs = sp.toString();
+    window.history.replaceState(null, "", qs ? window.location.pathname + "?" + qs : window.location.pathname);
+  }, [network, tab, selectedNetuid, urlReady]);
 
   const fetchAll = useCallback(async (targetNet: NetworkId) => {
+    const seq = ++requestSeq.current;
     setLoading(true);
     setError(null);
     try {
@@ -40,6 +68,7 @@ export default function Workbench() {
       ]);
       const hJson = await hRes.json();
       const sJson = await sRes.json();
+      if (seq !== requestSeq.current) return; // a newer network request superseded this one
       if (!hRes.ok) throw new Error(hJson.error || "Health RPC failed");
       if (!sRes.ok) throw new Error(sJson.error || "Subnets RPC failed");
 
@@ -54,14 +83,16 @@ export default function Workbench() {
         setSelectedNetuid(top?.netuid ?? available[0].netuid);
       }
     } catch (e) {
+      if (seq !== requestSeq.current) return;
       setError(e instanceof Error ? e.message : String(e));
     } finally {
-      setLoading(false);
+      if (seq === requestSeq.current) setLoading(false);
     }
   }, [selectedNetuid]);
 
   useEffect(() => {
     fetchAll(network);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [network]);
 
   const handleInspect = (netuid: number) => {
@@ -178,6 +209,7 @@ export default function Workbench() {
         <nav className="flex flex-wrap gap-2 border-b border-slate-800/80 pb-3">
           {[
             { id: "explorer", label: "dTAO Subnet Explorer", icon: Activity },
+            { id: "leaderboard", label: "Fleet Audit Leaderboard", icon: ListChecks },
             { id: "inspector", label: "Hyperparams & Security Auditor", icon: ShieldCheck },
             { id: "simulator", label: "dTAO AMM Slippage Simulator", icon: ArrowLeftRight },
             { id: "playground", label: "RPC & SCALE Playground", icon: Terminal },
@@ -227,7 +259,11 @@ export default function Workbench() {
                 latencyMs={subnetsLatencyMs}
                 onInspectSubnet={handleInspect}
                 onSimulateSubnet={handleSimulate}
+                network={network}
               />
+            )}
+            {tab === "leaderboard" && (
+              <LeaderboardTab network={network} onInspectSubnet={handleInspect} />
             )}
             {tab === "inspector" && (
               <InspectorTab

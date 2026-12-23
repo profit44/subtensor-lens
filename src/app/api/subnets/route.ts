@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from "next/server";
-import { SubtensorClient, type NetworkId } from "@/lib/subtensor";
+import { NextResponse as NR } from "next/server";
+import { SubtensorClient, subnetsToCsv, exportFilename, type NetworkId } from "@/lib/subtensor";
 
 export const dynamic = "force-dynamic";
 
@@ -10,6 +11,24 @@ export async function GET(req: NextRequest) {
   try {
     const client = new SubtensorClient({ network });
     const data = await client.getAllDynamicInfo();
+    const format = req.nextUrl.searchParams.get("format");
+    if (format === "csv") {
+      return new NR(subnetsToCsv(data.subnets), {
+        headers: {
+          "Content-Type": "text/csv; charset=utf-8",
+          "Content-Disposition": 'attachment; filename="' + exportFilename("subnets", network, "csv") + '"',
+          "Cache-Control": "public, s-maxage=15, stale-while-revalidate=45",
+        },
+      });
+    }
+    if (format === "json-download") {
+      return new NR(JSON.stringify({ network, count: data.subnets.length, subnets: data.subnets, fetchedAt: new Date().toISOString() }, null, 2), {
+        headers: {
+          "Content-Type": "application/json; charset=utf-8",
+          "Content-Disposition": 'attachment; filename="' + exportFilename("subnets", network, "json") + '"',
+        },
+      });
+    }
     return NextResponse.json(
       {
         network,
